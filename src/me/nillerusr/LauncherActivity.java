@@ -146,6 +146,7 @@ public class LauncherActivity extends Activity {
 		mPref = getSharedPreferences("mod", 0);
 
 		setContentView(R.layout.activity_launcher);
+		UiHelper.applySystemBarInsets(this);
 
 		LinearLayout body = (LinearLayout)findViewById(R.id.body);
 
@@ -216,9 +217,11 @@ public class LauncherActivity extends Activity {
 
 		changeButtonsStyle((ViewGroup)this.getWindow().getDecorView());
 
-		// permissions check
+		// permissions check: storage (All files access on Android 11+) + microphone
 		if( sdk >= 23 )
-			applyPermissions( new String[] { Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.RECORD_AUDIO }, REQUEST_PERMISSIONS );
+			applyPermissions( new String[] { Manifest.permission.RECORD_AUDIO }, REQUEST_PERMISSIONS );
+		if( !Storage.hasStorageAccess(this) )
+			Storage.requestStorageAccess(this, Storage.REQUEST_STORAGE);
 /*
 		if( last_commit == null || last_commit.isEmpty() )
 			check_updates.setVisibility(View.GONE);

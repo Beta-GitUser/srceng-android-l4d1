@@ -13,6 +13,7 @@
     <string name="srceng_launcher_error_test_write">Test write failed, all files will be stored in </string>
     <string name="srceng_launcher_error_no_permission">Without permissions game won\'t work</string>
     <string name="srceng_launcher_error_find_gameinfo">Couldn\'t find game resources. Did you set the path correctly?</string>
+    <string name="srceng_launcher_error_storage">Source Engine needs "All files access" to read the game data from shared storage. Grant it in the settings screen that opens, then launch again.</string>
 
     <string name="srceng_launcher_command_args">Command-line arguments</string>
     <string name="srceng_launcher_env">Env</string>

@@ -59,6 +59,7 @@ import java.util.ArrayList;
 import java.util.List;
 import android.Manifest;
 import me.nillerusr.DirchActivity;
+import me.nillerusr.Storage;
 
 import com.valvesoftware.ValveActivity2;
 
@@ -397,10 +398,25 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         mIsInitCalled = false;
 
         if( Build.VERSION.SDK_INT >= 23 )
-            applyPermissions( new String[] { Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.RECORD_AUDIO }, REQUEST_PERMISSIONS );
+            applyPermissions( new String[] { Manifest.permission.RECORD_AUDIO }, REQUEST_PERMISSIONS );
 
-        if( checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED && 
-            checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED )
+        if( !Storage.hasStorageAccess(this) )
+        {
+            new AlertDialog.Builder(this)
+                .setTitle(R.string.srceng_launcher_error)
+                .setMessage(R.string.srceng_launcher_error_storage)
+                .setPositiveButton(R.string.srceng_launcher_ok, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int id) {
+                        Storage.requestStorageAccess(SDLActivity.this, Storage.REQUEST_STORAGE);
+                    }
+                })
+                .setCancelable(false)
+                .show();
+            return;
+        }
+
+        if( checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED )
             init();
     }
 
@@ -441,6 +457,11 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
     protected void onResume() {
         Log.v(TAG, "onResume()");
         super.onResume();
+
+        // The user may have just granted "All files access" in system settings.
+        if (!mIsInitCalled && Storage.hasStorageAccess(this) &&
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+            init();
 
         if (!mHasMultiWindow) {
             resumeNativeThread();

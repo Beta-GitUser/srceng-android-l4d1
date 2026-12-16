@@ -30,7 +30,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platforms;android-34 build-tools;34.0.0 platform-tools'
+          packages: 'platforms;android-36 build-tools;35.0.0 platform-tools'
 
       - name: Fetch native libraries from engine repository artifact
         shell: bash

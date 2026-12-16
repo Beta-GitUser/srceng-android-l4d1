@@ -134,6 +134,7 @@ public class DirchActivity extends Activity implements OnTouchListener{
 			super.setTheme(16973829);
 
 		setContentView(R.layout.activity_directory_choice);
+		UiHelper.applySystemBarInsets(this);
 		cur_dir = null;
 		body = (LinearLayout)findViewById(R.id.bodych);
 		TextView header = (TextView)findViewById(R.id.header_txt);
@@ -155,6 +156,9 @@ public class DirchActivity extends Activity implements OnTouchListener{
 		});
 
 		LauncherActivity.changeButtonsStyle((ViewGroup)this.getWindow().getDecorView());
+
+		if( !Storage.hasStorageAccess(this) )
+			Storage.requestStorageAccess(this, Storage.REQUEST_STORAGE);
 
 		List<String> l = getExtStoragePaths();
 		if( l == null || l.isEmpty() ) {
