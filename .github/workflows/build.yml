@@ -81,9 +81,33 @@ jobs:
       - name: Build debug APK
         shell: bash
         run: |
-          set -euo pipefail
+          set -o pipefail
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon assembleDebug 2>&1 | tee gradle-build.log
+
+      - name: Publish Gradle log on failure
+        if: failure()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64
+          from pathlib import Path
+          p = Path('gradle-build.log')
+          text = p.read_text(errors='replace') if p.exists() else 'no gradle-build.log'
+          tail = text[-60000:]
+          enc = base64.b64encode(tail.encode()).decode('ascii')
+          for number, offset in enumerate(range(0, len(enc), 3000)):
+              print(f'::error title=GRADLE_LOG_{number:03d}::{enc[offset:offset + 3000]}')
+          PY
+
+      - name: Upload Gradle log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-build-log
+          path: gradle-build.log
+          if-no-files-found: ignore
+          retention-days: 2
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
