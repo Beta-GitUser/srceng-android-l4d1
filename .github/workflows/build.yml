@@ -1,36 +1,93 @@
-name: Build android package
+name: Build APK
 
 on:
   push:
-    branches: [ con-wrappers ]
   pull_request:
-    branches: [ con-wrappers ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ENGINE_REPO: Beta-GitUser/source-engine-l4d2
+  ENGINE_ARTIFACT: l4d2-android-arm64-v8a
+  SDL_LIBS_REPO: nillerusr/source-engine-libs
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  build-apk:
+    runs-on: ubuntu-22.04
 
     steps:
-    - uses: actions/checkout@v2
-    - name: Build
-      run: |
-        sudo apt-get update
-        sudo apt install -y make openjdk-8-jdk openjdk-8-jre ant-contrib python3-requests python3-pip
-        sudo pip3 install websocket-client
-        git clone --depth 1 https://gitlab.com/LostGamer/ndk-binaries
-        git clone --depth 1 https://gitlab.com/LostGamer/android-sdk
-        git clone --depth 1 https://github.com/nillerusr/srcsdk
-        cd srcsdk
-        git submodule init && git submodule update
-        cd ../
-        DEPLOY_BRANCH=srceng-old-port COMMIT=$(git rev-parse HEAD) scripts/workflow.sh
+      - name: Checkout launcher
+        uses: actions/checkout@v4
 
-    - name: Upload files
-      shell: bash
-      env:
-        DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
-        GH_TOKEN: ${{ secrets.API_GITHUB_TOKEN }}
-      run: |
-        DEPLOY_BRANCH=srceng-old-port scripts/upload-to-github.sh bin/srceng-debug.apk version
-        CHANNEL_ID=801092155090927626 python3 scripts/send-to-discord.py "Commits history: https://github.com/nillerusr/srceng-android/commits/con-wrappers\nBuild: https://github.com/nillerusr/srceng-deploy/\nBuild finished at: $(date +%Y-%m-%d-%H:%M)"
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-34 build-tools;34.0.0 platform-tools'
+
+      - name: Fetch native libraries from engine repository artifact
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p libs/arm64-v8a
+
+          # Cross-repo GitHub API reads: try with the workflow token (raises the
+          # rate limit), fall back to anonymous access for public repos.
+          api_get() {
+            local url="$1" out="$2" accept="${3:-application/vnd.github+json}"
+            curl -fsSL -H "Accept: ${accept}" -H "Authorization: Bearer ${GH_TOKEN}" -H "X-GitHub-Api-Version: 2022-11-28" \
+              -o "${out}" "${url}" 2>/dev/null || curl -fsSL -H "Accept: ${accept}" -o "${out}" "${url}"
+          }
+
+          api_get "https://api.github.com/repos/${ENGINE_REPO}/actions/artifacts?name=${ENGINE_ARTIFACT}&per_page=100" /tmp/artifacts.json
+          ARTIFACT_URL=$(jq -r '[.artifacts[] | select(.expired == false)] | sort_by(.created_at) | last | .archive_download_url // empty' /tmp/artifacts.json)
+          if [ -z "${ARTIFACT_URL}" ]; then
+            echo "No non-expired artifact named ${ENGINE_ARTIFACT} in ${ENGINE_REPO}" >&2
+            cat /tmp/artifacts.json >&2
+            exit 1
+          fi
+
+          echo "Downloading ${ARTIFACT_URL}"
+          curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -o /tmp/engine-libs.zip "${ARTIFACT_URL}" \
+            || curl -fsSL -o /tmp/engine-libs.zip "${ARTIFACT_URL}"
+          rm -rf /tmp/engine-libs
+          unzip -q /tmp/engine-libs.zip -d /tmp/engine-libs
+
+          # The engine workflow packs build/**/*.so with `cp --parents`, so the
+          # archive is nested under lib/arm64-v8a/build/<project>/lib*.so.
+          find /tmp/engine-libs -type f -name '*.so' -print -exec cp -v {} libs/arm64-v8a/ \;
+
+          # libSDL2.so is a prebuilt from the engine's `lib` submodule and is not
+          # part of the build/ output, so fetch it at the commit the engine pins.
+          api_get "https://api.github.com/repos/${ENGINE_REPO}/contents/lib" /tmp/lib.json
+          LIB_PIN=$(jq -r '.sha' /tmp/lib.json)
+          echo "Engine lib submodule pinned at ${LIB_PIN}"
+          api_get "https://api.github.com/repos/${SDL_LIBS_REPO}/contents/android/aarch64/libSDL2.so?ref=${LIB_PIN}" libs/arm64-v8a/libSDL2.so "application/vnd.github.raw"
+
+          echo "Bundled arm64-v8a libraries:"
+          ls -la libs/arm64-v8a
+          test -n "$(find libs/arm64-v8a -name 'liblauncher.so' -print -quit)"
+          test -n "$(find libs/arm64-v8a -name 'libSDL2.so' -print -quit)"
+
+      - name: Build debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: srceng-l4d2-launcher-debug
+          path: build/outputs/apk/debug/*.apk
+          if-no-files-found: error

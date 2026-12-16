@@ -1,3 +1,13 @@
 gen/
 bin/
 *.o
+
+# Gradle
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+
+# Native libraries pulled from the engine repository artifact at build time
+libs/

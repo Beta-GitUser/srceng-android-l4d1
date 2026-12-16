@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="srceng_launcher_about">关于</string>
-    <string name="srceng_launcher_about_text">"感谢nillerusr和jusic提供的端口
+    <string name="srceng_launcher_about_text">\"感谢nillerusr和jusic提供的端口
 起源源引擎的Valve
 
 不用于商业用途!
@@ -10,7 +10,7 @@
 捐赠：https://new.donatepay.ru/@nillerusr
 BTC（比特币）: bc1qnjq92jj9uqjtafcx2zvnwd48q89hgtd6w8a6na
 XMR(Monero):48iXvX61MU24m5VGc77rXQYKmoww3dZh6hn7mEwDaLVTfGhyBKq2teoPpeBq6xvqj4itsGh6EzNTzBty6ZDDevApCFNpsJg
-通过DeepL翻译 https://www.deepl.com"</string>
+通过DeepL翻译 https://www.deepl.com\"</string>
     <string name="srceng_launcher_launch">启动</string>
     <string name="srceng_launcher_ok">确定</string>
     <string name="srceng_launcher_error">错误</string>
