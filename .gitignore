@@ -11,3 +11,6 @@ local.properties
 
 # Native libraries pulled from the engine repository artifact at build time
 libs/
+
+# Roboto TTFs fetched at build time (see .github/workflows/build.yml)
+assets/fonts/

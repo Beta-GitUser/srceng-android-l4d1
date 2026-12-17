@@ -16,6 +16,17 @@ public class ExtractAssets
 	public static final String VPK_NAME = "extras_dir.vpk";
 	public static int PAK_VERSION = 9;
 
+	// Static Roboto TTFs bundled in assets/fonts (fetched at build time, not
+	// committed). Some devices don't expose every /system/fonts/Roboto-* file
+	// to apps, so the engine prefers these copies from the files dir.
+	public static final String[] FONT_NAMES = {
+		"Roboto-Regular.ttf",
+		"Roboto-Bold.ttf",
+		"Roboto-Italic.ttf",
+		"Roboto-BoldItalic.ttf",
+		"RobotoMono-Regular.ttf"
+	};
+
     private static int chmod(String path, int mode)
     {
 		int ret = -1;
@@ -83,6 +94,38 @@ public class ExtractAssets
 		}
 		catch (Exception e) {
 			Log.e("SRCAPK", "Failed to extract vpk:" + e.toString());
+		}
+	}
+
+	public static void extractFonts(Context context)
+	{
+		for (String name : FONT_NAMES)
+		{
+			File file = new File(context.getFilesDir().getPath() + "/" + name);
+			if (file.exists())
+				continue;
+
+			InputStream is = null;
+			FileOutputStream os = null;
+			try {
+				is = context.getAssets().open("fonts/" + name);
+				os = new FileOutputStream(file);
+				byte[] buffer = new byte[8192];
+				while (true) {
+					int length = is.read(buffer);
+					if (length <= 0)
+						break;
+					os.write(buffer, 0, length);
+				}
+				Log.d(TAG, "Extracted font " + name);
+			}
+			catch (Exception e) {
+				Log.e("SRCAPK", "Failed to extract font " + name + ": " + e.toString());
+			}
+			finally {
+				try { if (is != null) is.close(); } catch (Exception ignored) {}
+				try { if (os != null) os.close(); } catch (Exception ignored) {}
+			}
 		}
 	}
 }

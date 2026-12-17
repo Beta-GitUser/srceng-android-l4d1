@@ -100,6 +100,7 @@ public class ValveActivity2 { // not activity, i am lazy to change native method
 			setenv( "APP_MOD_LIB", gamelibdir, 1 );
 
 		ExtractAssets.extractVPK(context, false);
+		ExtractAssets.extractFonts(context);
 
 		String vpks = context.getFilesDir().getPath()+"/"+ExtractAssets.VPK_NAME;
 		if( customVPK != null && !customVPK.isEmpty() )

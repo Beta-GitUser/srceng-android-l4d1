@@ -78,6 +78,40 @@ jobs:
           test -n "$(find libs/arm64-v8a -name 'liblauncher.so' -print -quit)"
           test -n "$(find libs/arm64-v8a -name 'libSDL2.so' -print -quit)"
 
+      - name: Fetch Roboto fonts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p assets/fonts
+
+          # Some devices (e.g. HiOS/TECNO) don't expose every /system/fonts/Roboto-*
+          # file to apps, so bundle static Roboto TTFs into the APK; the launcher
+          # extracts them to the app-private files dir and the engine prefers
+          # them from there. Fetched at build time, never committed (.gitignore).
+          api_get() {
+            local url="$1" out="$2" accept="${3:-application/vnd.github+json}"
+            curl -fsSL -H "Accept: ${accept}" -H "Authorization: Bearer ${GH_TOKEN}" -H "X-GitHub-Api-Version: 2022-11-28" \
+              -o "${out}" "${url}" 2>/dev/null || curl -fsSL -H "Accept: ${accept}" -o "${out}" "${url}"
+          }
+
+          # Pinned google/fonts commits: the last ones still shipping static
+          # (non-variable) Roboto / Roboto Mono instances.
+          ROBOTO_REF=47ea46c388b5e33496168d9fb4e7ffb43e1142f4
+          ROBOTOMONO_REF=10a708073179c32928eb894e53465fca8106772f
+
+          for f in Roboto-Regular.ttf Roboto-Bold.ttf Roboto-Italic.ttf Roboto-BoldItalic.ttf; do
+            api_get "https://api.github.com/repos/google/fonts/contents/apache/roboto/static/${f}?ref=${ROBOTO_REF}" "assets/fonts/${f}" "application/vnd.github.raw"
+          done
+          api_get "https://api.github.com/repos/google/fonts/contents/apache/robotomono/static/RobotoMono-Regular.ttf?ref=${ROBOTOMONO_REF}" "assets/fonts/RobotoMono-Regular.ttf" "application/vnd.github.raw"
+
+          echo "Bundled fonts:"
+          ls -la assets/fonts
+          for f in Roboto-Regular.ttf Roboto-Bold.ttf Roboto-Italic.ttf Roboto-BoldItalic.ttf RobotoMono-Regular.ttf; do
+            test -s "assets/fonts/${f}"
+          done
+
       - name: Build debug APK
         shell: bash
         run: |
